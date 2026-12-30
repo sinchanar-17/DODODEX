@@ -1,85 +1,215 @@
-import { useEffect, useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTrash, faCartShopping } from '@fortawesome/free-solid-svg-icons';
+import { useEffect, useState } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faTrash,
+  faCartShopping
+} from "@fortawesome/free-solid-svg-icons";
+import "../components/wishlist.css";
+import heroImg from "../assets/about/wishlist-hero.png";
 
 function Wishlist() {
-    const [wishlist, setWishlist] = useState([]);
-    const [cart, setCart] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
+  const [cart, setCart] = useState([]);
 
-    // 🔄 Load wishlist and cart from localStorage on mount
-    useEffect(() => {
-        const storedWishlist = localStorage.getItem("wishlist");
-        if (storedWishlist) setWishlist(JSON.parse(storedWishlist));
+  // Load Wishlist from MySQL
+  const loadWishlist = async () => {
+    try {
+      const user = JSON.parse(localStorage.getItem("user"));
 
-        const storedCart = localStorage.getItem("cart");
-        if (storedCart) setCart(JSON.parse(storedCart));
-    }, []);
+      if (!user) {
+        setWishlist([]);
+        return;
+      }
 
-    // ✅ Check if item is already in cart
-    const isInCart = (id) => cart.some(item => item.id === id);
+      const res = await fetch(
+        `http://localhost/ecommerce-backend/getwishlist.php?user_id=${user.id}`
+      );
 
-    // ❌ Remove from wishlist
-    function removeWish(id) {
-        const updated = wishlist.filter(product => product.id !== id);
-        setWishlist(updated);
-        localStorage.setItem("wishlist", JSON.stringify(updated));
+      const data = await res.json();
+
+      setWishlist(data);
+
+    } catch (error) {
+      console.log(error);
     }
+  };
 
-    // 🛒 Toggle cart: add if not in cart, remove if already in cart
-    function toggleCart(product) {
-        const current = JSON.parse(localStorage.getItem("cart")) || [];
-        const exists = current.find(item => item.id === product.id);
+  // Load Cart from MySQL
+  const loadCart = async () => {
+    try {
+      const user = JSON.parse(localStorage.getItem("user"));
 
-        let updated;
-        if (exists) {
-            updated = current.filter(item => item.id !== product.id);
-        } else {
-            updated = [...current, { ...product, quantity: 1 }];
-        }
+      if (!user) {
+        setCart([]);
+        return;
+      }
 
-        localStorage.setItem("cart", JSON.stringify(updated));
-        setCart(updated);
+      const res = await fetch(
+        `http://localhost/ecommerce-backend/getcart.php?user_id=${user.id}`
+      );
+
+      const data = await res.json();
+
+      setCart(data);
+
+    } catch (error) {
+      console.log(error);
     }
+  };
 
-    return (
-        <div>
-            <h1>You are in your WISHLIST AREA!!!!</h1>
+  useEffect(() => {
+    loadWishlist();
+    loadCart();
+  }, []);
 
-            <section className="cards-container">
-                {wishlist.length === 0 ? (
-                    <p>Your wishlist is empty.</p>
-                ) : (
-                    wishlist.map(product => (
-                        <div className="box" key={product.id}>
-
-                            <img src={product.thumbnail} alt={product.title} />
-                            <p><b>{product.title}</b></p>
-                            <p><b>Price:</b> ${product.price}</p>
-                            <p><b>Rating:</b> ⭐{product.rating}</p>
-
-                            {/* 🛒 Toggle Cart — turns black when active */}
-                            <div
-                                className={`cart ${isInCart(product.id) ? 'active' : ''}`}
-                                onClick={() => toggleCart(product)}
-                            >
-                                <FontAwesomeIcon icon={faCartShopping} />
-                            </div>
-                            <br />
-
-                            {/* ❌ Remove from Wishlist */}
-                            <div
-                                className="del"
-                                onClick={() => removeWish(product.id)}
-                            >
-                                <FontAwesomeIcon icon={faTrash} />
-                            </div>
-
-                        </div>
-                    ))
-                )}
-            </section>
-        </div>
+  // Check if already in cart
+  const isInCart = (id) =>
+    cart.some(
+      (item) =>
+        Number(item.product_id) === Number(id)
     );
+
+  // Remove Wishlist Item (UI only)
+  const removeWish = (id) => {
+    const updated = wishlist.filter(
+      (item) =>
+        Number(item.id) !== Number(id)
+    );
+
+    setWishlist(updated);
+  };
+
+  // Add To Cart (MySQL)
+  const toggleCart = async (product) => {
+    try {
+      const user = JSON.parse(localStorage.getItem("user"));
+
+      if (!user) {
+        alert("Please login first");
+        return;
+      }
+
+      const formData = new URLSearchParams();
+
+      formData.append("user_id", user.id);
+      formData.append("product_id", product.id);
+
+      const res = await fetch(
+        "http://localhost/ecommerce-backend/addcart.php",
+        {
+          method: "POST",
+          body: formData
+        }
+      );
+
+      const data = await res.json();
+
+      alert(data.message);
+
+      loadCart();
+
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  return (
+    <div className="wishlist-page">
+
+      {/* HERO */}
+      <section
+        className="wishlist-hero"
+        style={{
+          backgroundImage: `url(${heroImg})`
+        }}
+      ></section>
+
+      {/* Heading */}
+      <section className="wishlist-head">
+        <h2>Your Wishlist</h2>
+        <p>Saved favorites waiting for you.</p>
+      </section>
+
+      {/* Products */}
+      <section className="cards-container">
+
+        {wishlist.length === 0 ? (
+
+          <div className="empty-wishlist">
+            <h3>Your wishlist is empty</h3>
+            <p>
+              Add products you love and
+              they’ll appear here.
+            </p>
+          </div>
+
+        ) : (
+
+          wishlist.map((product) => (
+            <div
+              className="box"
+              key={product.id}
+            >
+
+              <img
+                src={product.image}
+                alt={product.name}
+              />
+
+              <p>
+                <b>{product.name}</b>
+              </p>
+
+              <p>
+                <b>Price:</b> ₹
+                {product.price}
+              </p>
+
+              <p>
+                {product.description}
+              </p>
+
+              <div className="wishlist-actions">
+
+                {/* Add Cart */}
+                <div
+                  className={`cart ${
+                    isInCart(product.id)
+                      ? "active"
+                      : ""
+                  }`}
+                  onClick={() =>
+                    toggleCart(product)
+                  }
+                >
+                  <FontAwesomeIcon
+                    icon={faCartShopping}
+                  />
+                </div>
+
+                {/* Delete */}
+                <div
+                  className="del"
+                  onClick={() =>
+                    removeWish(product.id)
+                  }
+                >
+                  <FontAwesomeIcon
+                    icon={faTrash}
+                  />
+                </div>
+
+              </div>
+
+            </div>
+          ))
+
+        )}
+
+      </section>
+
+    </div>
+  );
 }
 
 export default Wishlist;

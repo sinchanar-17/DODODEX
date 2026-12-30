@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import AddToCart from './pages/AddtoCart';
 import ThankYou from './pages/ThankYou';
 import Special from './pages/Special';
+import Admin from "./pages/Admin";
 
 function App() {
   const [user, setUser] = useState(null);
@@ -48,6 +49,7 @@ function App() {
         <Route path="/Special" element={<Special />} />
         <Route path="/ThankYou" element={<ThankYou />} />
         <Route path="/login" element={<Login onLogin={handleLogin} />} />
+        <Route path="/admin" element={<Admin />} />
       </Routes>
     </>
   );
